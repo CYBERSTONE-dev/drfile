@@ -1,4 +1,5 @@
 import express from "express";
+import helmet from "helmet";
 import { createServer as createViteServer } from "vite";
 import path from "path";
 import axios from "axios";
@@ -7,6 +8,7 @@ import cors from "cors";
 
 async function startServer() {
   const app = express();
+  app.use(helmet());
   const PORT = 3000;
 
   app.use(cors());
