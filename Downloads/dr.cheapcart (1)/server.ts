@@ -5,6 +5,25 @@ import axios from "axios";
 import * as cheerio from "cheerio";
 import cors from "cors";
 
+function buildValidatedUrl(baseUrl: string): string {
+  try {
+    const url = new URL(baseUrl);
+    
+    const allowedDomains = ['meesho.com'];
+    if (!allowedDomains.includes(url.hostname)) {
+      throw new Error('Invalid host');
+    }
+    
+    if (!['http:', 'https:'].includes(url.protocol)) {
+      throw new Error('Invalid protocol');
+    }
+    
+    return url.href;
+  } catch {
+    throw new Error('Invalid URL');
+  }
+}
+
 async function startServer() {
   const app = express();
   const PORT = 3000;
@@ -15,12 +34,13 @@ async function startServer() {
   // Meesho Scraping API
   app.post("/api/import-meesho", async (req, res) => {
     const { url } = req.body;
-    if (!url || !url.includes("meesho.com")) {
+    if (!url) {
       return res.status(400).json({ error: "Invalid Meesho URL" });
     }
 
     try {
-      const { data: html } = await axios.get(url, {
+      const validatedUrl = buildValidatedUrl(url);
+      const { data: html } = await axios.get(validatedUrl, {
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
         }
@@ -44,7 +64,7 @@ async function startServer() {
         description,
         image,
         basePrice: price,
-        originalUrl: url
+        originalUrl: validatedUrl
       });
     } catch (error) {
       console.error("Scraping error:", error);
